@@ -1,0 +1,18 @@
+{
+  "cwd": "C:/xampp/htdocs/Sirce",
+  "workspace": { "current_dir": "C:/xampp/htdocs/Sirce" },
+  "model": { "id": "Gemini 4 Neon (High)", "display_name": "Gemini 4 Neon (High)" },
+  "context_window": {
+    "used_percentage": 92,
+    "total_input_tokens": 967000,
+    "context_window_size": 1048576,
+    "current_usage": { "input_tokens": 10000, "cache_read_input_tokens": 5000, "cache_creation_input_tokens": 0 }
+  },
+  "quota": {
+    "gemini-5h": { "remaining_fraction": 0.02, "reset_in_seconds": 12000 },
+    "gemini-weekly": { "remaining_fraction": 0.08, "reset_in_seconds": 400000 }
+  },
+  "agent_state": "error",
+  "exceeds_200k_tokens": true,
+  "terminal_width": 120
+}

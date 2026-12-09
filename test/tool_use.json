@@ -1,0 +1,24 @@
+{
+  "cwd": "C:/xampp/htdocs/Sirce",
+  "workspace": { "current_dir": "C:/xampp/htdocs/Sirce" },
+  "transcript_path": "C:/Users/jmurillo/OneDrive/Archivos que estaban en Drive/Documents/Proyectos personales/CuotaAGY/test/transcript.jsonl",
+  "model": { "id": "Gemini 4 Neon (High)", "display_name": "Gemini 4 Neon (High)" },
+  "cost": { "total_usd": 1.05, "subagent_usd": 0.2, "estimated": false },
+  "context_window": {
+    "used_percentage": 55,
+    "total_input_tokens": 576000,
+    "context_window_size": 1048576,
+    "current_usage": { "input_tokens": 90000, "cache_read_input_tokens": 150000, "cache_creation_input_tokens": 0 }
+  },
+  "quota": {
+    "gemini-5h": { "remaining_fraction": 0.2, "reset_in_seconds": 3600 },
+    "gemini-weekly": { "remaining_fraction": 0.45, "reset_in_seconds": 300000 }
+  },
+  "agent_state": "tool_use",
+  "sandbox": { "enabled": true },
+  "vim": { "mode": "NORMAL" },
+  "subagents": [ { "name": "explorer", "role": "search", "status": "running" }, { "name": "writer", "role": "docs", "status": "completed" } ],
+  "task_count": 2,
+  "artifact_count": 3,
+  "terminal_width": 120
+}

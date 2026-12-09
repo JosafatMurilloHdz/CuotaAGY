@@ -1,0 +1,4 @@
+{"type":"user","content":"arregla el bug del statusline"}
+{"type":"assistant","content":[{"type":"text","text":"Voy a editar el archivo"}]}
+{"type":"tool_use","name":"Edit","input":{"file_path":"C:/Users/jmurillo/.gemini/antigravity-cli/statusline.js","old_string":"foo"}}
+{"type":"tool_use","name":"Bash","input":{"command":"npm test"}}

@@ -1,0 +1,20 @@
+# Versiones antiguas del proyecto (se mantienen solo localmente, fuera del repo)
+statusline.v1.js
+statusline.v2.js
+statusline.v3-cat.js
+panel.v3-cat.js
+
+# Respaldos y artefactos generados
+*.bak
+*.pid
+cuotaagy-prefs.json
+quota-global.json
+panel-alive*.json
+statusline-cache*.json
+
+# Node
+node_modules/
+
+# Sistema / editor
+Thumbs.db
+.DS_Store

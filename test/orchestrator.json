@@ -1,0 +1,32 @@
+{
+  "cwd": "C:/xampp/htdocs/Sirce",
+  "workspace": { "current_dir": "C:/xampp/htdocs/Sirce" },
+  "transcript_path": "C:/Users/jmurillo/OneDrive/Archivos que estaban en Drive/Documents/Proyectos personales/CuotaAGY/test/transcript.jsonl",
+  "model": { "id": "orchestrator", "display_name": "Orchestrator", "effort": "high" },
+  "orchestrator": { "planner": "Gemini 4 Neon (High)", "executor": "Claude Sonnet 4.6" },
+  "cycle_mode": "auto",
+  "cost": { "total_usd": 2.18, "subagent_usd": 0.64, "estimated": false },
+  "context_window": {
+    "used_percentage": 52,
+    "total_input_tokens": 545000,
+    "context_window_size": 1048576,
+    "current_usage": { "input_tokens": 30000, "cache_read_input_tokens": 110000, "cache_creation_input_tokens": 0 }
+  },
+  "quota": {
+    "gemini-5h": { "remaining_fraction": 0.62, "reset_in_seconds": 8100 },
+    "gemini-weekly": { "remaining_fraction": 0.80, "reset_in_seconds": 500000 },
+    "3p-5h": { "remaining_fraction": 0.35, "reset_in_seconds": 6200 },
+    "3p-weekly": { "remaining_fraction": 0.55, "reset_in_seconds": 420000 }
+  },
+  "agent_state": "tool_use",
+  "sandbox": { "enabled": true },
+  "vim": { "mode": "NORMAL" },
+  "subagents": [
+    { "name": "explorer", "role": "research", "status": "running" },
+    { "name": "reviewer", "role": "audit", "status": "running" }
+  ],
+  "task_count": 3,
+  "artifact_count": 2,
+  "pending_input_count": 1,
+  "terminal_width": 120
+}

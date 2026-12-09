@@ -1,0 +1,18 @@
+{
+  "cwd": "C:/xampp/htdocs/Sirce",
+  "workspace": { "current_dir": "C:/xampp/htdocs/Sirce" },
+  "transcript_path": "C:/Users/jmurillo/OneDrive/Archivos que estaban en Drive/Documents/Proyectos personales/CuotaAGY/test/no-existe.jsonl",
+  "model": { "id": "Gemini 4 Neon (High)", "display_name": "Gemini 4 Neon (High)" },
+  "context_window": {
+    "used_percentage": 20,
+    "total_input_tokens": 209715,
+    "context_window_size": 1048576,
+    "current_usage": { "input_tokens": 20000, "cache_read_input_tokens": 40000, "cache_creation_input_tokens": 0 }
+  },
+  "quota": {
+    "gemini-5h": { "remaining_fraction": 0.9, "reset_in_seconds": 17000 },
+    "gemini-weekly": { "remaining_fraction": 0.97, "reset_in_seconds": 550000 }
+  },
+  "agent_state": "working",
+  "terminal_width": 120
+}

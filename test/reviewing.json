@@ -1,0 +1,17 @@
+{
+  "cwd": "C:/xampp/htdocs/Sirce",
+  "workspace": { "current_dir": "C:/xampp/htdocs/Sirce" },
+  "model": { "id": "claude-opus-4.6", "display_name": "Claude Opus 4.6" },
+  "context_window": {
+    "used_percentage": 60,
+    "total_input_tokens": 629145,
+    "context_window_size": 1048576,
+    "current_usage": { "input_tokens": 12000, "cache_read_input_tokens": 30000, "cache_creation_input_tokens": 0 }
+  },
+  "quota": {
+    "3p-5h": { "remaining_fraction": 0.5, "reset_in_seconds": 7200 },
+    "3p-weekly": { "remaining_fraction": 0.6, "reset_in_seconds": 200000 }
+  },
+  "agent_state": "reviewing",
+  "terminal_width": 120
+}
