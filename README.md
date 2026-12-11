@@ -40,7 +40,7 @@ Las cuotas (`5h` y `7d`) se sincronizan **en vivo entre todas tus terminales y p
 | 📊 **Cuotas en vivo** | Gauges `5h`/`7d` con cuenta regresiva, sincronizados entre todos tus paneles vía caché global |
 | 🧵 **Multi-sesión aislada** | Varios proyectos/hilos simultáneos sin mezclarse; cada panel muestra exclusivamente su sesión |
 | 🖱️ **Interactivo** | Clics de ratón (SGR) + atajos de teclado para todo: skin, vista, recargar cuota, bailar, modo demo |
-| 🪟 **Split automático** | Al ejecutar `agy`, el panel se abre solo como split derecho (Windows Terminal, Orca) y **se cierra solo** al salir |
+| 🪟 **Split automático** | Al ejecutar `agy`, el panel se abre solo como split derecho (Windows Terminal, Orca y Warp) y **se cierra solo** al salir |
 | ⚡ **Bajo consumo** | Lectura incremental de `transcript.jsonl`, *Synchronized Output* sin parpadeo y ~3.5 FPS en reposo |
 | 🧠 **Telemetría completa** | Rama, `cycle_mode`, modelo + `effort`, costo y subagentes, contexto, hit de caché, `⚠compact`, sandbox, `vim`, tareas y artefactos |
 
@@ -48,7 +48,7 @@ Las cuotas (`5h` y `7d`) se sincronizan **en vivo entre todas tus terminales y p
 
 - **Windows** con **Node.js 18+** en el `PATH`.
 - **Antigravity CLI (`agy`)**.
-- Opcional (recomendado): **Windows Terminal** u **Orca** para el split automático. También funciona en Zed, VS Code, Cursor, Windsurf y Warp (panel en ventana dedicada).
+- Opcional (recomendado): **Windows Terminal**, **Orca** o **Warp** para el split automático. También funciona en Zed, VS Code, Cursor y Windsurf.
 
 ## 🚀 Instalación (1 comando)
 
@@ -71,6 +71,7 @@ Después cierra y reabre tu terminal (o ejecuta `. $PROFILE`) y corre `agy`.
 # Opciones del instalador
 powershell -ExecutionPolicy Bypass -File .\Instalar-CuotaAGY.ps1 -NoProfile          # no tocar $PROFILE
 powershell -ExecutionPolicy Bypass -File .\Instalar-CuotaAGY.ps1 -NoTerminalShortcut # sin Ctrl+Alt+P
+powershell -ExecutionPolicy Bypass -File .\Instalar-CuotaAGY.ps1 -NoHotkeyDaemon     # sin listener global de teclado
 powershell -ExecutionPolicy Bypass -File .\Instalar-CuotaAGY.ps1 -InstallDir "C:\ruta"
 
 # Desinstalación completa y limpia
@@ -81,7 +82,7 @@ powershell -ExecutionPolicy Bypass -File .\Instalar-CuotaAGY.ps1 -Uninstall
 
 | Comando | Qué hace |
 |---|---|
-| `agy` | Abre `agy` + su panel grande **automático en split derecho** (WT/Orca) o ventana dedicada (Warp/Zed/VS Code). Se cierra solo al salir |
+| `agy` | Abre `agy` + su panel grande **automático en split derecho** (WT/Orca/Warp). Si el split no puede confirmarse, pregunta antes de usar una ventana dedicada. Se cierra solo al salir |
 | `agy --no-panel` | Abre `agy` sin panel automático |
 | `agy-panel` | Abre el panel manualmente en cualquier terminal/split; se **reengancha** a la sesión de `agy` activa en ese directorio (acepta `--full`, `--mini`, `--demo`, `--skin ...`) |
 | `agy-skin classic\|dark\|gemini\|cat` | Cambia la skin desde la terminal |
@@ -147,6 +148,19 @@ En tiempo de ejecución se generan en `%USERPROFILE%\.gemini\antigravity-cli\`:
 `statusline-cache-<entorno>.json` + `panel-alive-<entorno>.json` (reenganche por entorno).
 
 ## 🔧 Solución de problemas
+
+<details>
+<summary><b>Warp no confirma el split</b></summary>
+
+CuotaAGY configura la acción nativa `pane_group:add_horizontal` en
+`$env:LOCALAPPDATA\warp\Warp\config\keybindings.yaml` con el atajo
+`Ctrl+Alt+Shift+Right`. Si el panel no aparece en el split derecho, reabre Warp
+para recargar los keybindings y vuelve a ejecutar `agy`.
+
+Cuando el split no puede confirmarse por heartbeat, CuotaAGY muestra una pregunta
+antes de abrir una ventana independiente. Puedes denegar el fallback y continuar
+usando `agy` sin panel.
+</details>
 
 <details>
 <summary><b>El panel se abre en ventana independiente en vez de split (Windows Terminal)</b></summary>
