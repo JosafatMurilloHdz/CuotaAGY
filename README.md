@@ -98,14 +98,18 @@ La descarga no comienza automáticamente: siempre requiere un comando explícito
 
 | Comando | Qué hace |
 |---|---|
-| `cuotaagy check` | Consulta GitHub y muestra si existe una versión nueva |
+| `cuotaagy check` | Consulta GitHub usando la caché reciente cuando corresponde |
+| `cuotaagy check --force` | Consulta GitHub ahora mismo, ignorando la caché de 24 horas |
+| `agy-check-update` | Alias directo para consultar GitHub ahora mismo |
 | `cuotaagy version` | Muestra la versión instalada y la última release conocida |
 | `cuotaagy update` | Comprueba y pide confirmación antes de actualizar |
 | `agy-update` | Acceso directo a la actualización |
 | `agy-update --yes` | Actualiza sin la pregunta interactiva |
 | `agy-update --force-check` | Ignora la caché de 24 horas |
 
-También aparece el botón `Alt+U` en el panel cuando hay una actualización disponible.
+El botón permanente `Alt+C:Buscar` consulta GitHub al instante. Si encuentra una release,
+aparece el botón `Alt+U` para instalarla; la búsqueda nunca instala automáticamente.
+La versión instalada se muestra continuamente en el pie del panel como `CuotaAGY vX.Y.Z`.
 
 Cada release publica `Instalar-CuotaAGY.ps1`, un ZIP portable y `SHA256SUMS.txt`.
 El updater verifica el hash antes de ejecutar el instalador y conserva preferencias, cuotas y cachés.
@@ -118,6 +122,8 @@ El updater verifica el hash antes de ejecutar el instalador y conserva preferenc
 | Alternar vista Full ↔ Mini | `Alt+V` | Botón `[Alt+V:Full]` |
 | Statusline al cerrar (Box ↔ Minimal) | `Alt+L` | Botón `[SL:Box]` |
 | Recargar cuota en vivo | `Alt+R` | `↻` |
+| Buscar actualizaciones ahora | `Alt+C` | `[Alt+C:Buscar]` |
+| Instalar actualización detectada | `Alt+U` | Botón de actualización disponible |
 | Audífonos 🎧 | `Alt+H` | `[♪Off]` / `[♪ON]` |
 | Bailar / *poke* | `Alt+D` | 3 clics sobre la mascota |
 | Modo Demo (recorre los 20 moods) | `Alt+M`, `←`/`→` | Botón `[◀]` / `[▶]` |
