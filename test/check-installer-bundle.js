@@ -13,7 +13,7 @@ assert.ok(match, 'No se encontró el payload comprimido del instalador');
 
 const bundle = JSON.parse(zlib.gunzipSync(Buffer.from(match[1].replace(/\s+/g, ''), 'base64')).toString('utf8'));
 const expected = [
-  'panel.js', 'panel.cmd', 'statusline.js', 'hotkey-helper.js', 'hotkey-daemon.ps1', 'README.md',
+  'version.json', 'updater.js', 'panel.js', 'panel.cmd', 'statusline.js', 'hotkey-helper.js', 'hotkey-daemon.ps1', 'README.md',
   'mascot/agypet-engine.js', 'mascot/ansi-renderer.js', 'mascot/cat-engine.js',
   'mascot/mood-mapper.js', 'mascot/prefs.js', 'mascot/telemetry.js',
 ];
