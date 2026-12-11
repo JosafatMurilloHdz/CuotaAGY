@@ -89,17 +89,14 @@ function openInOrca() {
       ['terminal', 'split', '--terminal', handle, '--direction', 'vertical', '--command', panelCmd, '--json'],
       { encoding: 'utf8', windowsHide: true, timeout: 8000 }
     );
-    try {
-      const obj = JSON.parse(out);
-      const splitH = obj && obj.result && (obj.result.handle || (obj.result.terminal && obj.result.terminal.handle));
-      if (splitH) {
-        execFileSync(
-          orcaExe,
-          ['terminal', 'set-pane-title', '--terminal', splitH, '--title', 'CuotaAGY', '--json'],
-          { stdio: 'ignore', windowsHide: true, timeout: 5000 }
-        );
-      }
-    } catch { /* ignorar */ }
+    const obj = JSON.parse(out);
+    const splitH = obj && obj.result && (obj.result.handle || (obj.result.terminal && obj.result.terminal.handle));
+    if (!splitH) throw new Error('Orca did not return a split handle');
+    execFileSync(
+      orcaExe,
+      ['terminal', 'set-pane-title', '--terminal', splitH, '--title', 'CuotaAGY', '--json'],
+      { stdio: 'ignore', windowsHide: true, timeout: 5000 }
+    );
     try {
       execFileSync(
         orcaExe,
@@ -108,30 +105,65 @@ function openInOrca() {
       );
     } catch { /* ignorar */ }
   } catch {
-    // ignorar si Orca no respondió
+    try {
+      const prompt = 'Add-Type -AssemblyName System.Windows.Forms; $a=[System.Windows.Forms.MessageBox]::Show("No se pudo confirmar el split de Orca. ¿Abrir CuotaAGY en una ventana independiente?", "CuotaAGY", [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question); if ($a -eq [System.Windows.Forms.DialogResult]::Yes) { exit 0 } else { exit 1 }';
+      execFileSync('powershell.exe', ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', prompt], {
+        windowsHide: true,
+        timeout: 8000,
+      });
+      const child = spawn(process.execPath, [PANEL_JS, '--full', '--single'], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: false,
+      });
+      child.unref();
+    } catch { /* el usuario rechazó el fallback */ }
   }
 }
 
 function openInWarp() {
+  const sq = PANEL_JS.replace(/'/g, "''");
+  const command = `node '${sq}' --full --single`;
+  const psCommand = [
+    '$ErrorActionPreference = "Stop"',
+    '$configDir = Join-Path $env:LOCALAPPDATA "warp\\Warp\\config"',
+    'if (-not (Test-Path $configDir)) { New-Item -ItemType Directory -Path $configDir -Force | Out-Null }',
+    '$keyPath = Join-Path $configDir "keybindings.yaml"',
+    '$raw = if (Test-Path $keyPath) { [System.IO.File]::ReadAllText($keyPath, [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF) } else { "" }',
+    '$lines = @($raw -split "`r?`n" | Where-Object { $_ -notmatch "pane_group:add_horizontal" })',
+    '$keyOut = ($lines -join "`r`n").TrimEnd()',
+    'if ($keyOut) { $keyOut += "`r`n" }',
+    '$keyOut += "pane_group:add_horizontal: ctrl-alt-shift-right" + "`r`n"',
+    '[System.IO.File]::WriteAllText($keyPath, $keyOut, (New-Object System.Text.UTF8Encoding($false)))',
+    'Add-Type -AssemblyName System.Windows.Forms',
+    '[System.Windows.Forms.SendKeys]::SendWait("^+%{RIGHT}")',
+    'Start-Sleep -Milliseconds 350',
+    `$escaped = '${command.replace(/'/g, "''")}'`,
+    '$escaped = $escaped.Replace("~", "{~}").Replace("{", "{{").Replace("}", "}}").Replace("+", "{+}").Replace("^", "{^}").Replace("%", "{%}").Replace("(", "{(}").Replace(")", "{)}")',
+    '[System.Windows.Forms.SendKeys]::SendWait($escaped + "~")',
+  ].join('; ');
+
   try {
-    const child = spawn(
-      'wt.exe',
-      ['-w', 'new', '--title', 'CuotaAGY', process.execPath, PANEL_JS, '--full', '--single'],
-      { detached: true, stdio: 'ignore', windowsHide: false }
-    );
-    child.on('error', () => {
-      try {
-        const fb = spawn(process.execPath, [PANEL_JS, '--full', '--single'], {
-          detached: true,
-          stdio: 'ignore',
-          windowsHide: false,
-        });
-        fb.unref();
-      } catch { /* ignorar */ }
+    const result = execFileSync('powershell.exe', ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', psCommand], {
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 8000,
     });
-    child.unref();
+    if (String(result).trim()) return;
   } catch {
-    // ignorar
+    try {
+      const prompt = 'Add-Type -AssemblyName System.Windows.Forms; $a=[System.Windows.Forms.MessageBox]::Show("No se pudo confirmar el split de Warp. ¿Abrir CuotaAGY en una ventana independiente?", "CuotaAGY", [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question); if ($a -eq [System.Windows.Forms.DialogResult]::Yes) { exit 0 } else { exit 1 }';
+      execFileSync('powershell.exe', ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', prompt], {
+        windowsHide: true,
+        timeout: 8000,
+      });
+      const child = spawn(process.execPath, [PANEL_JS, '--full', '--single'], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: false,
+      });
+      child.unref();
+    } catch { /* ignorar */ }
   }
 }
 
