@@ -19,6 +19,10 @@ function readContract() {
   return JSON.parse(fs.readFileSync(CONTRACT_PATH, 'utf8'));
 }
 
+function isForceCheck(args) {
+  return args.includes('--force') || args.includes('--force-check');
+}
+
 function parseSemver(raw) {
   const text = String(raw || '').trim().replace(/^v/, '');
   const match = text.match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/);
@@ -361,13 +365,16 @@ async function main() {
     return 0;
   }
   if (command === 'check') {
-    await check({ force: ARGV.includes('--force-check'), quiet: ARGV.includes('--quiet') });
+    await check({
+      force: isForceCheck(ARGV),
+      quiet: ARGV.includes('--quiet'),
+    });
     return 0;
   }
   if (command === 'update') {
     return update({ yes: ARGV.includes('--yes'), force: ARGV.includes('--force-check') });
   }
-  console.error('Uso: node updater.js <check|update|version> [--quiet|--yes|--force-check]');
+  console.error('Uso: node updater.js <check|update|version> [--quiet|--yes|--force|--force-check]');
   return 1;
 }
 
@@ -387,4 +394,5 @@ module.exports = {
   getStatePath,
   updateState,
   check,
+  isForceCheck,
 };

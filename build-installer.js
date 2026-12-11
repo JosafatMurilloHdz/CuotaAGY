@@ -14,6 +14,7 @@ const zlib = require('zlib');
 
 const ROOT = __dirname;
 const OUT_FILE = path.join(ROOT, 'Instalar-CuotaAGY.ps1');
+const VERSION = require(path.join(ROOT, 'version.json')).version;
 
 const FILES = [
   'version.json',
@@ -53,7 +54,7 @@ const wrappedB64 = b64.match(/.{1,100}/g).join('\r\n');
 const PS_LINES = [
   '<#',
   '.SYNOPSIS',
-  '    Instalador todo-en-uno de CuotaAGY v4 (Statusline + Panel vivo TrueColor para Antigravity CLI).',
+  `    Instalador todo-en-uno de CuotaAGY v${VERSION} (Statusline + Panel vivo TrueColor para Antigravity CLI).`,
   '',
   '.DESCRIPTION',
   '    Archivo único auto-contenido: extrae todos los scripts y módulos de CuotaAGY en',
@@ -375,6 +376,10 @@ const PS_LINES = [
   '',
   'function agy-update {',
   '    node `$script:CuotaAgyUpdater update @args',
+  '}',
+  '',
+  'function agy-check-update {',
+  '    node `$script:CuotaAgyUpdater check --force @args',
   '}',
   '',
   'function agy-skin {',
@@ -856,7 +861,7 @@ const PS_LINES = [
   '# ── Verificación de prerrequisitos ───────────────────────────────────────────',
   '',
   "Write-Host ''",
-  "Write-Host '  ✦ CuotaAGY v4 — Instalador todo-en-uno' -ForegroundColor Cyan",
+  `Write-Host '  ✦ CuotaAGY v${VERSION} — Instalador todo-en-uno' -ForegroundColor Cyan`,
   "Write-Host '  ──────────────────────────────────────' -ForegroundColor DarkGray",
   '',
   '$nodeCmd = Get-Command node -ErrorAction SilentlyContinue',
@@ -1012,10 +1017,12 @@ const PS_LINES = [
   "Write-Host '    agy-panel --demo     -> Prueba los 20 estados de la mascota en vivo'",
   "Write-Host '    agy-skin classic|dark|gemini|cat'",
   "Write-Host '    agy-sl box|minimal   -> Estilo del statusline cuando el panel está cerrado'",
+  "Write-Host '    agy-check-update     -> Consultar ahora si hay una release nueva'",
+  "Write-Host '    cuotaagy version     -> Mostrar versión instalada y última release conocida'",
   "Write-Host '    Ctrl+Alt+P           -> Reabrir el panel vivo en Windows Terminal'",
   "Write-Host ''",
   "Write-Host '  Atajos dentro del panel (o haz clic con el ratón):' -ForegroundColor Cyan",
-  "Write-Host '    Alt+S skin · Alt+V vista · Alt+R cuota · Alt+L sl · Alt+H audífonos · Alt+D bailar · Alt+M demo · Alt+Q salir'",
+  "Write-Host '    Alt+S skin · Alt+V vista · Alt+C buscar update · Alt+U instalar · Alt+R cuota · Alt+L sl · Alt+Q salir'",
   "Write-Host ''",
 ];
 
