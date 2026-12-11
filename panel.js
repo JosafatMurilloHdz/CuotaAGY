@@ -107,6 +107,7 @@ let ALIVE_PATH = getPanelAlivePath({ env: process.env, sessionId: ACTIVE_SESSION
 const GLOBAL_QUOTA_PATH = getGlobalQuotaPath(process.env);
 const SETTINGS_PATH = getSettingsPath();
 const PREFS_PATH = getPrefsPath();
+const UPDATE_STATE_PATH = path.join(path.dirname(PREFS_PATH), 'cuotaagy-update.json');
 
 if (SHOW_HELP) {
   console.log([
@@ -123,6 +124,7 @@ if (SHOW_HELP) {
     '  --once                     Renderizar un frame y salir',
     '  --set-skin <nombre>        Guardar skin predeterminada y salir',
     '  --set-sl <box|minimal>     Guardar modo de statusline al cerrar panel',
+    '  Alt+U                      Actualizar a la release disponible',
     '  --help | -h                Mostrar esta ayuda',
     '',
     'Atajos en vivo: Alt+S skin · Alt+1..4 skin directa · Alt+V vista · Alt+L sl',
@@ -201,6 +203,7 @@ const D7_SEC = 7 * 24 * 3600;
 // ── Estado reactivo de datos, caché, settings y transcript ───────────────────
 
 let prefs = loadPrefs(PREFS_PATH);
+let updateState = null;
 if (CLI_SKIN && SKINS.includes(CLI_SKIN)) prefs.skin = CLI_SKIN;
 if (CLI_VIEW) prefs.view = CLI_VIEW;
 
@@ -243,6 +246,14 @@ let currentHitboxes = [];
 
 function flashMsg(text, ms = 1800) {
   statusFlash = { text, until: Date.now() + ms };
+}
+
+function readUpdateStateNow() {
+  try {
+    updateState = JSON.parse(fs.readFileSync(UPDATE_STATE_PATH, 'utf8'));
+  } catch {
+    updateState = null;
+  }
 }
 
 function readCacheNow() {
@@ -594,6 +605,9 @@ function buildButtonRows(totalInnerW, startRowNumber, isMini) {
     makeBtn('dance', 'Bailar', danceTicks > 0),
     makeBtn('demo', demoMode ? 'Demo:ON' : 'Demo', demoMode),
   ];
+  if (updateState && updateState.status === 'update-available') {
+    allBtns.push(makeBtn('update', `Alt+U:${updateState.availableVersion || 'Update'}`, true));
+  }
   if (demoMode) {
     allBtns.push(makeBtn('demo_prev', '◀', false));
     allBtns.push(makeBtn('demo_next', '▶', false));
@@ -1109,6 +1123,28 @@ function stepDemo(delta) {
   scheduleImmediatePaint();
 }
 
+function startUpdate() {
+  if (!updateState || updateState.status !== 'update-available') {
+    flashMsg('No hay una actualización disponible');
+    scheduleImmediatePaint();
+    return;
+  }
+  const updaterPath = path.join(__dirname, 'updater.js');
+  flashMsg(`Actualizando CuotaAGY a ${updateState.availableVersion || ''}...`, 3000);
+  scheduleImmediatePaint();
+  execFile(process.execPath, [updaterPath, 'update', '--yes', '--force-check'], {
+    windowsHide: false,
+  }, (err) => {
+    if (err) {
+      flashMsg(`Actualización fallida: ${err.message}`, 5000);
+    } else {
+      flashMsg('Actualización iniciada', 3000);
+    }
+    readUpdateStateNow();
+    scheduleImmediatePaint();
+  });
+}
+
 function handleAction(id) {
   switch (id) {
     case 'skin': cycleSkin(); break;
@@ -1121,6 +1157,7 @@ function handleAction(id) {
     case 'demo': toggleDemo(); break;
     case 'demo_prev': stepDemo(-1); break;
     case 'demo_next': stepDemo(1); break;
+    case 'update': startUpdate(); break;
     case 'quit': shutdown(); break;
     default: break;
   }
@@ -1206,6 +1243,7 @@ function setupInput() {
     else if (altKey === 'h') toggleHeadphones();
     else if (altKey === 'd') triggerDanceOrPoke(false);
     else if (altKey === 'm') toggleDemo();
+    else if (altKey === 'u') startUpdate();
   });
 }
 
@@ -1238,6 +1276,27 @@ function attachCacheWatcher() {
     cacheWatcher = w;
   } catch {
     // polling fallback activo
+  }
+
+  // 4. Vigilar disponibilidad de nuevas releases
+  try {
+    const updateDir = path.dirname(UPDATE_STATE_PATH);
+    fs.mkdirSync(updateDir, { recursive: true });
+    const updateBase = path.basename(UPDATE_STATE_PATH).toLowerCase();
+    let updateTimer = null;
+    const w = fs.watch(updateDir, { persistent: false }, (_evt, filename) => {
+      if (filename && String(filename).toLowerCase() !== updateBase) return;
+      if (updateTimer) return;
+      updateTimer = setTimeout(() => {
+        updateTimer = null;
+        readUpdateStateNow();
+        scheduleImmediatePaint();
+      }, 20);
+    });
+    w.on('error', () => { /* polling fallback */ });
+    watchers.push(w);
+  } catch {
+    // ignorar
   }
 }
 
@@ -1420,6 +1479,7 @@ if (SINGLE_INSTANCE && !ONCE && isPanelAlive(6000, ALIVE_PATH)) {
 
 readCacheNow();
 readGlobalQuotaNow();
+readUpdateStateNow();
 
 if (ONCE) {
   paint();
