@@ -2,7 +2,7 @@
 'use strict';
 
 // ============================================================================
-//  CuotaAGY v4 — Panel vivo TrueColor (panel.js)
+//  CuotaAGY — Panel vivo TrueColor (panel.js)
 //
 //  Mascota AgyPet procedural (Classic / Dark / Gemini) + Gato ASCII a ~12 FPS,
 //  telemetría completa de Antigravity CLI, baja latencia vía fs.watch en caché
@@ -23,6 +23,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
+const { version: CUOTAAGY_VERSION } = require('./version.json');
 
 const { MOODS } = require('./mascot/agypet-engine');
 const { PRESETS, renderMascotAnsi, supportsTrueColor } = require('./mascot/ansi-renderer');
@@ -111,7 +112,7 @@ const UPDATE_STATE_PATH = path.join(path.dirname(PREFS_PATH), 'cuotaagy-update.j
 
 if (SHOW_HELP) {
   console.log([
-    'CuotaAGY v4 — Panel vivo TrueColor para Antigravity CLI (agy)',
+    `CuotaAGY v${CUOTAAGY_VERSION} — Panel vivo TrueColor para Antigravity CLI (agy)`,
     '',
     'Uso: node panel.js [opciones]',
     '  --full | --mini            Abrir en vista completa o compacta',
@@ -124,11 +125,13 @@ if (SHOW_HELP) {
     '  --once                     Renderizar un frame y salir',
     '  --set-skin <nombre>        Guardar skin predeterminada y salir',
     '  --set-sl <box|minimal>     Guardar modo de statusline al cerrar panel',
+    '  Alt+C                      Consultar ahora si hay actualizaciones',
     '  Alt+U                      Actualizar a la release disponible',
     '  --help | -h                Mostrar esta ayuda',
     '',
     'Atajos en vivo: Alt+S skin · Alt+1..4 skin directa · Alt+V vista · Alt+L sl',
-    '                Alt+R recargar cuota · Alt+H audífonos · Alt+D bailar · Alt+M demo (←/→) · Alt+Q salir',
+    '                Alt+C buscar update · Alt+U instalar · Alt+R recargar cuota · Alt+H audífonos',
+    '                Alt+D bailar · Alt+M demo (←/→) · Alt+Q salir',
   ].join('\n'));
   process.exit(0);
 }
@@ -212,6 +215,7 @@ let lastCacheReadAt = 0;
 let globalQuotaCache = null;
 let lastGlobalQuotaReadAt = 0;
 let isRefreshingQuota = false;
+let isCheckingUpdates = false;
 let lastAutoRefreshAt = 0;
 let settingsCache = { data: {}, at: 0 };
 let gitCache = { dir: '', branch: null, at: 0 };
@@ -604,6 +608,7 @@ function buildButtonRows(totalInnerW, startRowNumber, isMini) {
     makeBtn('headphones', prefs.headphones ? '♪ON' : '♪Off', prefs.headphones),
     makeBtn('dance', 'Bailar', danceTicks > 0),
     makeBtn('demo', demoMode ? 'Demo:ON' : 'Demo', demoMode),
+    makeBtn('check_updates', isCheckingUpdates ? 'Buscando…' : 'Alt+C:Buscar', isCheckingUpdates),
   ];
   if (updateState && updateState.status === 'update-available') {
     allBtns.push(makeBtn('update', `Alt+U:${updateState.availableVersion || 'Update'}`, true));
@@ -1015,17 +1020,18 @@ function renderFrame() {
   lines.push(`${C.sep}╰${'─'.repeat(INNER_W)}╯${RESET}`);
 
   // Pie de estado truncado al ancho real del terminal para evitar saltos de línea
+  const versionTag = `${C.label}CuotaAGY v${CUOTAAGY_VERSION}${RESET}`;
   let foot;
   if (now < statusFlash.until && statusFlash.text) {
-    foot = `${C.ok}✓ ${statusFlash.text}${RESET}`;
+    foot = `${versionTag} ${C.sep}·${RESET} ${C.ok}${statusFlash.text}${RESET}`;
   } else if (cache) {
     const agoSec = Math.max(0, (now - cachedAt) / 1000);
     const agoStr = agoSec < 10 ? `${agoSec.toFixed(1)}s` : `${Math.round(agoSec)}s`;
     const liveTag = transcriptState.watcher ? ` ${C.sep}·${RESET} ${C.ok}vivo${RESET}` : '';
     const staleTag = stale ? ` ${C.warn}(inactivo)${RESET}` : '';
-    foot = `${C.label}sync ${agoStr}${RESET}${liveTag}${staleTag} ${C.sep}·${RESET} ${DIM}Alt+S skin · Alt+V vista · Alt+R cuota · Alt+Q salir${RESET}`;
+    foot = `${versionTag} ${C.sep}·${RESET} ${C.label}sync ${agoStr}${RESET}${liveTag}${staleTag} ${C.sep}·${RESET} ${DIM}Alt+C buscar · Alt+U instalar · Alt+Q salir${RESET}`;
   } else {
-    foot = `${C.warn}esperando a agy… (Alt+M para Demo)${RESET}`;
+    foot = `${versionTag} ${C.sep}·${RESET} ${C.warn}esperando a agy… (Alt+M Demo)${RESET}`;
   }
   if (lines.length < layout.termRows) {
     lines.push(truncateAnsi(foot, INNER_W + 2));
@@ -1145,6 +1151,28 @@ function startUpdate() {
   });
 }
 
+function checkUpdatesNow() {
+  if (isCheckingUpdates) return;
+  isCheckingUpdates = true;
+  flashMsg('Consultando actualizaciones…', 5000);
+  scheduleImmediatePaint();
+  const updaterPath = path.join(__dirname, 'updater.js');
+  execFile(process.execPath, [updaterPath, 'check', '--force-check', '--quiet'], {
+    windowsHide: true,
+  }, (err) => {
+    isCheckingUpdates = false;
+    readUpdateStateNow();
+    if (err || (updateState && updateState.status === 'error')) {
+      flashMsg(`No se pudieron buscar actualizaciones${updateState && updateState.lastError ? `: ${updateState.lastError}` : ''}`, 5000);
+    } else if (updateState && updateState.status === 'update-available') {
+      flashMsg(`Actualización disponible: v${updateState.availableVersion}`, 5000);
+    } else {
+      flashMsg(`CuotaAGY v${CUOTAAGY_VERSION} está al día`, 3500);
+    }
+    scheduleImmediatePaint();
+  });
+}
+
 function handleAction(id) {
   switch (id) {
     case 'skin': cycleSkin(); break;
@@ -1157,6 +1185,7 @@ function handleAction(id) {
     case 'demo': toggleDemo(); break;
     case 'demo_prev': stepDemo(-1); break;
     case 'demo_next': stepDemo(1); break;
+    case 'check_updates': checkUpdatesNow(); break;
     case 'update': startUpdate(); break;
     case 'quit': shutdown(); break;
     default: break;
@@ -1243,6 +1272,7 @@ function setupInput() {
     else if (altKey === 'h') toggleHeadphones();
     else if (altKey === 'd') triggerDanceOrPoke(false);
     else if (altKey === 'm') toggleDemo();
+    else if (altKey === 'c') checkUpdatesNow();
     else if (altKey === 'u') startUpdate();
   });
 }
