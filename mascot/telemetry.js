@@ -64,6 +64,14 @@ function sanitizeInline(str) {
     .replace(/[\x00-\x08\x0b\x0c\x0e-\x1a\x1c-\x1f\x7f]/g, '');
 }
 
+function sanitizeUntrustedInline(str) {
+  // Dynamic text can originate in transcripts or model metadata. Remove ESC
+  // and all terminal control strings before combining it with our own styles.
+  return sanitizeInline(str)
+    .replace(/\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\)|[ -/]*[@-~])/g, '')
+    .replace(/[\x1b\x80-\x9f]/g, '');
+}
+
 function visibleLen(s) {
   const clean = sanitizeInline(s).replace(ANSI_RE, '');
   let w = 0;
@@ -143,13 +151,13 @@ function fmtTokens(n) {
 }
 
 function shortName(name, max = 18) {
-  const n = sanitizeInline(name).trim();
+  const n = sanitizeUntrustedInline(name).trim();
   return visibleLen(n) <= max ? n : truncateAnsi(n, max);
 }
 
 function shortArg(arg, max = 26) {
   if (!arg) return null;
-  let a = sanitizeInline(arg).trim();
+  let a = sanitizeUntrustedInline(arg).trim();
   if (/^([a-zA-Z]:)?[\\/].+|^[.~][\\/]/.test(a)) {
     a = path.basename(a.replace(/[\\/]+/g, '/'));
   }
@@ -609,6 +617,7 @@ module.exports = {
   CLAUDE_RE,
   THIRD_PARTY_RE,
   sanitizeInline,
+  sanitizeUntrustedInline,
   charWidth,
   visibleLen,
   truncateAnsi,

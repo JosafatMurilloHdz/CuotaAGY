@@ -51,7 +51,7 @@ const {
   mergeQuotaWithGlobal,
 } = require('./mascot/prefs');
 const {
-  sanitizeInline,
+  sanitizeUntrustedInline,
   visibleLen,
   truncateAnsi,
   padRightAnsi,
@@ -763,7 +763,7 @@ function renderFrame() {
   const folder = cwd ? path.basename(cwd) : '';
   const branch = readGitBranchCached(cwd);
   const modeLabel = data.cycle_mode
-    ? (data.cycle_mode === 'accept-edits' ? 'edits' : data.cycle_mode)
+    ? (data.cycle_mode === 'accept-edits' ? 'edits' : sanitizeUntrustedInline(data.cycle_mode))
     : null;
 
   const titleTag = INNER_W < 24 ? '✦ AGY' : (isMini ? '✦ CuotaAGY · Mini' : '✦ CuotaAGY');
@@ -785,10 +785,10 @@ function renderFrame() {
   const rows = [];
 
   // 1. Modelo + effort + costo
-  const modelName = sanitizeInline((data.model && (data.model.display_name || data.model.id)) || 'Antigravity').trim() || 'Antigravity';
+  const modelName = sanitizeUntrustedInline((data.model && (data.model.display_name || data.model.id)) || 'Antigravity').trim() || 'Antigravity';
   let modelSeg = `${stateDot(state, stale)} ${BOLD}${C.model}${shortName(modelName, RIGHT_W < 42 ? 18 : 24)}${RESET}`;
   if (data.model && data.model.effort) {
-    modelSeg += ` ${C.label}[${sanitizeInline(data.model.effort)}]${RESET}`;
+    modelSeg += ` ${C.label}[${sanitizeUntrustedInline(data.model.effort)}]${RESET}`;
   }
   if (data.cost && typeof data.cost.total_usd === 'number' && data.cost.total_usd > 0) {
     const est = data.cost.estimated ? '~' : '';
@@ -845,7 +845,7 @@ function renderFrame() {
     const barLen = RIGHT_W >= 42 ? 16 : (RIGHT_W >= 36 ? 12 : (RIGHT_W >= 28 ? 8 : 5));
     const families = resolveQuotaFamilies(data, { settings: cfg, colors: C });
     const multiFamily = families.length > 1;
-    const effortSeg = data.model && data.model.effort ? ` ${C.label}[${sanitizeInline(data.model.effort)}]${RESET}` : '';
+    const effortSeg = data.model && data.model.effort ? ` ${C.label}[${sanitizeUntrustedInline(data.model.effort)}]${RESET}` : '';
 
     for (const fam of families) {
       const q5h = data.quota[fam.k5h] || null;
@@ -907,7 +907,7 @@ function renderFrame() {
   const runningSubs = subs.filter((s) => s && s.status === 'running');
   if (!isMini && subs.length > 0) {
     if (runningSubs.length > 0) {
-      const names = runningSubs.map((s) => s.name || s.role || 'sub').slice(0, 3).join(', ');
+      const names = runningSubs.map((s) => sanitizeUntrustedInline(s.name || s.role || 'sub')).slice(0, 3).join(', ');
       rows.push(`${C.accent}sub${RESET} ${BOLD}${C.info}${runningSubs.length} activos:${RESET} ${C.text}${names}${RESET}`);
     } else {
       rows.push(`${C.label}sub ${subs.length} completados${RESET}`);
@@ -917,7 +917,7 @@ function renderFrame() {
   // 6. Badges de entorno
   const envBadges = [];
   if (data.sandbox && data.sandbox.enabled) envBadges.push(`${C.warn}sandbox${RESET}`);
-  if (data.vim && data.vim.mode) envBadges.push(`${C.accent}vim:${data.vim.mode}${RESET}`);
+  if (data.vim && data.vim.mode) envBadges.push(`${C.accent}vim:${sanitizeUntrustedInline(data.vim.mode)}${RESET}`);
   if (typeof data.task_count === 'number' && data.task_count > 0) envBadges.push(`${C.info}${data.task_count} task${RESET}`);
   if (typeof data.artifact_count === 'number' && data.artifact_count > 0) envBadges.push(`${C.info}${data.artifact_count} art${RESET}`);
   if (typeof data.pending_input_count === 'number' && data.pending_input_count > 0) {
@@ -1440,6 +1440,9 @@ process.stdout.on('resize', () => {
   scheduleImmediatePaint();
 });
 
+if (PARENT_PID > 0 && !isPidRunning(PARENT_PID)) {
+  shutdown(true);
+}
 process.stdout.write('\x1b[?25l\x1b[2J\x1b[H');
 writePanelAlive(ALIVE_PATH, ACTIVE_SESSION_ID);
 let lastAliveWriteAt = Date.now();

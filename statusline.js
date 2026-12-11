@@ -34,7 +34,7 @@ const {
   mergeQuotaWithGlobal,
 } = require('./mascot/prefs');
 const {
-  sanitizeInline,
+  sanitizeUntrustedInline,
   truncateAnsi,
   padRightAnsi,
   fmtTokens,
@@ -300,7 +300,8 @@ function maybeAutoOpenOrcaPanel(data, panelOpen) {
     '  try {',
     '    const obj = JSON.parse(out);',
     '    const splitH = (obj && obj.result && (obj.result.handle || (obj.result.terminal && obj.result.terminal.handle))) || "";',
-    '    if (splitH) execFileSync(orcaExe, ["terminal", "set-pane-title", "--terminal", splitH, "--title", "CuotaAGY", "--json"], { stdio: "ignore", windowsHide: true, timeout: 5000 });',
+    '    if (!splitH) throw new Error("Orca did not return a split handle");',
+    '    execFileSync(orcaExe, ["terminal", "set-pane-title", "--terminal", splitH, "--title", "CuotaAGY", "--json"], { stdio: "ignore", windowsHide: true, timeout: 5000 });',
     '  } catch {}',
     '  try {',
     '    execFileSync(orcaExe, ["terminal", "switch", "--terminal", handle, "--json"], { stdio: "ignore", windowsHide: true, timeout: 5000 });',
@@ -350,21 +351,21 @@ process.stdin.on('end', () => {
   // ── Línea 1 (ancho completo): punto de estado, modelo, carpeta/git, costo, badges ──
   const hud1 = [];
 
-  const modelName = sanitizeInline((data.model && (data.model.display_name || data.model.id)) || 'Antigravity').trim() || 'Antigravity';
+  const modelName = sanitizeUntrustedInline((data.model && (data.model.display_name || data.model.id)) || 'Antigravity').trim() || 'Antigravity';
   let modelSeg = `${stateDot(state)} ${BOLD}${C.model}${modelName}${RESET}`;
   if (data.cycle_mode) {
-    const modeLabel = data.cycle_mode === 'accept-edits' ? 'edits' : sanitizeInline(data.cycle_mode);
+    const modeLabel = data.cycle_mode === 'accept-edits' ? 'edits' : sanitizeUntrustedInline(data.cycle_mode);
     modelSeg += ` ${C.label}(${modeLabel})${RESET}`;
   }
   if (data.model && data.model.effort) {
-    modelSeg += ` ${C.label}[${sanitizeInline(data.model.effort)}]${RESET}`;
+    modelSeg += ` ${C.label}[${sanitizeUntrustedInline(data.model.effort)}]${RESET}`;
   }
   hud1.push(modelSeg);
 
   const cwd = (data.workspace && data.workspace.current_dir) || data.cwd || '';
-  const folder = cwd ? sanitizeInline(path.basename(cwd)).trim() : '';
+  const folder = cwd ? sanitizeUntrustedInline(path.basename(cwd)).trim() : '';
   const branch = readGitBranch(cwd);
-  const cleanBranch = branch ? sanitizeInline(branch).trim() : '';
+  const cleanBranch = branch ? sanitizeUntrustedInline(branch).trim() : '';
   if (folder || cleanBranch) {
     let locSeg = folder ? `${C.dir}${folder}${RESET}` : '';
     if (cleanBranch) locSeg += `${folder ? ' ' : ''}${C.git}⎇ ${cleanBranch}${RESET}`;
@@ -377,7 +378,7 @@ process.stdin.on('end', () => {
 
   const badges1 = [];
   if (data.sandbox && data.sandbox.enabled) badges1.push(`${C.warn}sandbox${RESET}`);
-  if (data.vim && data.vim.mode) badges1.push(`${C.accent}${data.vim.mode}${RESET}`);
+  if (data.vim && data.vim.mode) badges1.push(`${C.accent}${sanitizeUntrustedInline(data.vim.mode)}${RESET}`);
   const runningSubs = Array.isArray(data.subagents)
     ? data.subagents.filter((s) => s.status === 'running').length
     : 0;
@@ -478,7 +479,7 @@ process.stdin.on('end', () => {
   const rights = [statusText];
 
   // modelo en uso + nivel de pensamiento, para mostrarlo junto a la familia
-  const effortSeg = (data.model && data.model.effort) ? ` ${C.label}[${sanitizeInline(data.model.effort)}]${RESET}` : '';
+  const effortSeg = (data.model && data.model.effort) ? ` ${C.label}[${sanitizeUntrustedInline(data.model.effort)}]${RESET}` : '';
 
   if (data.quota && typeof data.quota === 'object') {
     const barLen = width < 85 ? 8 : 12;
