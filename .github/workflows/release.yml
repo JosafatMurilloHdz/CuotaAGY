@@ -1,0 +1,78 @@
+name: Release CuotaAGY
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag a publicar (ej. v4.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Resolver tag
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "RELEASE_TAG=${{ inputs.tag }}" >> "$GITHUB_ENV"
+          else
+            echo "RELEASE_TAG=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Validar versión
+        shell: bash
+        run: |
+          tag="${RELEASE_TAG}"
+          file_version=$(node -p "require('./version.json').version")
+          if [ "v${file_version}" != "${tag}" ]; then
+            echo "El tag ${tag} no coincide con version.json (${file_version})"
+            exit 1
+          fi
+
+      - name: Regenerar instalador
+        run: node build-installer.js
+
+      - name: Ejecutar pruebas
+        run: |
+          node test/check-installer-bundle.js
+          node test/updater.test.js
+          node test/run-tests.js
+
+      - name: Construir paquete portable
+        shell: bash
+        run: |
+          zip -q -r CuotaAGY-${RELEASE_TAG#v}.zip \
+            panel.js panel.cmd statusline.js hotkey-helper.js hotkey-daemon.ps1 README.md \
+            mascot version.json updater.js
+          sha256sum Instalar-CuotaAGY.ps1 CuotaAGY-${RELEASE_TAG#v}.zip > SHA256SUMS.txt
+
+      - name: Publicar GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          if [[ "$RELEASE_TAG" == *-* ]]; then
+            prerelease="--prerelease"
+          fi
+          gh release create "$RELEASE_TAG" \
+            Instalar-CuotaAGY.ps1 \
+            "CuotaAGY-${RELEASE_TAG#v}.zip" \
+            SHA256SUMS.txt \
+            --verify-tag \
+            --generate-notes \
+            $prerelease

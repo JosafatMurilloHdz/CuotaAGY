@@ -91,6 +91,25 @@ powershell -ExecutionPolicy Bypass -File .\Instalar-CuotaAGY.ps1 -Uninstall
 
 Los subcomandos no interactivos (`agy usage`, `agy models`, `agy mcp ...`, `agy -p "..."`) pasan directo a `agy` sin abrir nada.
 
+## 🔄 Actualizaciones y releases
+
+CuotaAGY detecta releases estables en GitHub como máximo una vez cada 24 horas cuando se ejecuta `agy`.
+La descarga no comienza automáticamente: siempre requiere un comando explícito o una acción del panel.
+
+| Comando | Qué hace |
+|---|---|
+| `cuotaagy check` | Consulta GitHub y muestra si existe una versión nueva |
+| `cuotaagy version` | Muestra la versión instalada y la última release conocida |
+| `cuotaagy update` | Comprueba y pide confirmación antes de actualizar |
+| `agy-update` | Acceso directo a la actualización |
+| `agy-update --yes` | Actualiza sin la pregunta interactiva |
+| `agy-update --force-check` | Ignora la caché de 24 horas |
+
+También aparece el botón `Alt+U` en el panel cuando hay una actualización disponible.
+
+Cada release publica `Instalar-CuotaAGY.ps1`, un ZIP portable y `SHA256SUMS.txt`.
+El updater verifica el hash antes de ejecutar el instalador y conserva preferencias, cuotas y cachés.
+
 ### Atajos del panel
 
 | Acción | Teclado | Clic |
