@@ -205,11 +205,16 @@ function discoverUnboundSession({ env = process.env, cwd = '', maxAgeMs = 15 * 6
   }
 
   if (candidates.length > 0) {
-    candidates.sort((a, b) => {
+    // Never bind a manual panel to another project just because its cache is
+    // newer. Explicit --session-id remains the escape hatch for edge cases.
+    const matching = candidates.filter((candidate) => candidate.cwdMatch);
+    if (normCwd && matching.length === 0) return null;
+    const eligible = normCwd ? matching : candidates;
+    eligible.sort((a, b) => {
       if (a.cwdMatch !== b.cwdMatch) return a.cwdMatch ? -1 : 1;
       return b.cachedAt - a.cachedAt;
     });
-    return candidates[0];
+    return eligible[0];
   }
 
   // Respaldo: revisar si el caché del entorno apunta a una sesión libre reciente
@@ -220,7 +225,11 @@ function discoverUnboundSession({ env = process.env, cwd = '', maxAgeMs = 15 * 6
       const alivePath = path.join(sessionsDir, `alive-${sid}.json`);
       const cachePath = path.join(sessionsDir, `cache-${sid}.json`);
       if (!isPanelAlive(6000, alivePath) && fs.existsSync(cachePath)) {
-        return { sessionId: sid, cachePath, alivePath, cachedAt: envCache.cached_at, cwdMatch: false };
+        const sessionCache = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
+        const sessionCwd = normalizeDirPath((sessionCache.payload && ((sessionCache.payload.workspace && sessionCache.payload.workspace.current_dir) || sessionCache.payload.cwd)) || '');
+        const cwdMatch = Boolean(normCwd && sessionCwd && (normCwd === sessionCwd || normCwd.startsWith(`${sessionCwd}${path.sep}`) || sessionCwd.startsWith(`${normCwd}${path.sep}`)));
+        if (normCwd && !cwdMatch) return null;
+        return { sessionId: sid, cachePath, alivePath, cachedAt: envCache.cached_at, cwdMatch };
       }
     }
   } catch {
@@ -413,7 +422,16 @@ function writeGlobalQuota(quotaMap, updatedAt = Date.now(), customPath) {
   for (const [key, rawBucket] of Object.entries(quotaMap)) {
     if (!rawBucket || typeof rawBucket !== 'object' || typeof rawBucket.remaining_fraction !== 'number') continue;
     const prev = buckets[key];
+    // Preserve a newer observation. When samples belong to the same reset
+    // window, quota can only decrease between refreshes, so never resurrect
+    // capacity from a stale terminal snapshot.
+    const prevResetMs = prev && prev.reset_time ? Date.parse(prev.reset_time) : NaN;
+    const rawResetMs = rawBucket.reset_time
+      ? Date.parse(rawBucket.reset_time)
+      : (typeof rawBucket.reset_in_seconds === 'number' ? ts + rawBucket.reset_in_seconds * 1000 : NaN);
+    const sameWindow = Number.isFinite(prevResetMs) && Number.isFinite(rawResetMs) && Math.abs(prevResetMs - rawResetMs) <= 120000;
     if (prev && typeof prev.updated_at === 'number' && prev.updated_at > ts) continue;
+    if (sameWindow && prev.remaining_fraction < rawBucket.remaining_fraction) continue;
 
     const entry = {
       remaining_fraction: rawBucket.remaining_fraction,

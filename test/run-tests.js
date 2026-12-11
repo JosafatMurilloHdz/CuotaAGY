@@ -162,6 +162,10 @@ test('4. Unicode/ANSI: ZWJ, tonos Fitzpatrick, tabs y truncateAnsi seguro', () =
   assert.ok(telemetry.visibleLen(cut) <= 10, `truncateAnsi excedió 10 cols: ${telemetry.visibleLen(cut)}`);
   assert.ok(!cut.includes('\t') && !cut.includes('\n'), 'truncateAnsi debe sanitizar tabs/newlines');
   assert.ok(!cut.includes('\u200d\x1b[0m…'), 'truncateAnsi no debe dejar ZWJ colgante');
+  assert.strictEqual(telemetry.sanitizeUntrustedInline('safe\x1b]52;c;payload\x07text').includes('\x1b'), false,
+    'el texto dinámico no debe conservar ESC para impedir inyección de secuencias ANSI/OSC');
+  assert.strictEqual(telemetry.sanitizeUntrustedInline('safe\u009b31mtext').includes('\u009b'), false,
+    'el texto dinámico tampoco debe conservar controles C1');
 });
 
 // 5. Transcript real: DONE, ERROR, RUNNING, SYSTEM_MESSAGE, CHECKPOINT, >64KB tail y mapeo de tools
@@ -249,6 +253,8 @@ test('7. Heartbeat atómico y aislamiento por entorno (WT / Orca / Zed / VS Code
   assert.strictEqual(detectTerminalEnv({ WT_SESSION: 'guid-1', ORCA_TERMINAL_HANDLE: 'h1' }), 'orca');
   assert.strictEqual(detectTerminalEnv({ WT_SESSION: 'guid-1', ORCA_CLI_COMMAND: 'orca' }), 'orca');
   assert.strictEqual(detectTerminalEnv({ WT_SESSION: 'guid-1', ZED_TERM: 'true' }), 'zed');
+  assert.strictEqual(detectTerminalEnv({ WARP_IS_LOCAL_SHELL_SESSION: '1' }), 'warp');
+  assert.strictEqual(detectTerminalEnv({ TERM_PROGRAM: 'WarpTerminal' }), 'warp');
   assert.strictEqual(detectTerminalEnv({ WT_SESSION: 'guid-1', VSCODE_IPC_HOOK_CLI: 'ipc' }), 'vscode');
   assert.strictEqual(detectTerminalEnv({ VSCODE_PID: '123', CURSOR_TRACE_ID: 'abc' }), 'cursor');
   assert.strictEqual(detectTerminalEnv({ WEZTERM_PANE: '0' }), 'wezterm');
@@ -361,8 +367,10 @@ test('7. Heartbeat atómico y aislamiento por entorno (WT / Orca / Zed / VS Code
   // Reenganche inteligente por cwd y aislamiento de heartbeat por sesión
   const foundA = discoverUnboundSession({ env: sessEnvBase, cwd: 'C:/Work/ProyectoAlpha' });
   const foundB = discoverUnboundSession({ env: sessEnvBase, cwd: 'C:/Work/ProyectoBeta' });
+  const foundElsewhere = discoverUnboundSession({ env: sessEnvBase, cwd: 'C:/Work/ProyectoGamma' });
   assert.strictEqual(foundA && foundA.sessionId, 's-alpha');
   assert.strictEqual(foundB && foundB.sessionId, 's-beta');
+  assert.strictEqual(foundElsewhere, null, 'no debe reenganchar una sesión de otro directorio');
 
   const aliveAlpha = getPanelAlivePath({ env: sessEnvBase, sessionId: 's-alpha' });
   writePanelAlive(aliveAlpha);
@@ -639,6 +647,10 @@ test('11. Cuota global sincronizada entre 2 sesiones + parser agy usage --json',
   // Terminal A trabaja después y actualiza la cuota global (65% usado)
   const gPath = getGlobalQuotaPath(baseEnv);
   writeGlobalQuota(termAPayload.quota, Date.now() + 5000, gPath);
+  const newerQuota = readGlobalQuota(gPath);
+  writeGlobalQuota({ 'gemini-5h': { remaining_fraction: 0.9, reset_time: termAPayload.quota['gemini-5h'].reset_time } }, Date.now() + 6000, gPath);
+  assert.ok(readGlobalQuota(gPath).buckets['gemini-5h'].remaining_fraction <= newerQuota.buckets['gemini-5h'].remaining_fraction,
+    'una muestra de la misma ventana no debe restaurar cuota consumida');
   const gRead = readGlobalQuota(gPath);
   assert.ok(gRead && gRead.buckets['gemini-5h'].remaining_fraction === 0.35);
 
