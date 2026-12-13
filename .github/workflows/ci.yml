@@ -1,0 +1,35 @@
+name: CI CuotaAGY
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Verificar sintaxis JavaScript
+        shell: bash
+        run: |
+          for f in *.js mascot/*.js test/*.js; do
+            node --check "$f"
+          done
+
+      - name: Verificar sincronización del instalador
+        run: node test/check-installer-bundle.js
+
+      - name: Ejecutar pruebas del updater
+        run: node test/updater.test.js
+
+      - name: Ejecutar suite principal
+        run: node test/run-tests.js

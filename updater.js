@@ -121,22 +121,25 @@ function requestJson(url, timeoutMs = 8000) {
   });
 }
 
-function downloadFile(url, dest, timeoutMs = 20000, redirectCount = 0) {
+function downloadFile(url, dest, timeoutMs = 20000, redirectCount = 0, client = null) {
   return new Promise((resolve, reject) => {
     if (redirectCount > 5) {
       reject(new Error('Demasiadas redirecciones de descarga'));
       return;
     }
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    const req = https.get(url, {
+    const transport = client || https;
+    const req = transport.get(url, {
       headers: { 'User-Agent': 'CuotaAGY-Updater', Accept: 'application/octet-stream' },
     }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
-        downloadFile(res.headers.location, dest, timeoutMs, redirectCount + 1).then(resolve).catch(reject);
+        const nextUrl = new URL(res.headers.location, url).toString();
+        downloadFile(nextUrl, dest, timeoutMs, redirectCount + 1, client).then(resolve).catch(reject);
         return;
       }
       if (res.statusCode && (res.statusCode < 200 || res.statusCode >= 300)) {
+        res.resume();
         fs.rmSync(dest, { force: true });
         reject(new Error(`Descarga respondió HTTP ${res.statusCode}`));
         return;
@@ -257,9 +260,12 @@ async function check({ force = false, quiet = false } = {}) {
   }
 }
 
-async function downloadVerifiedAsset(assetName, checksumsName, destDir) {
+async function downloadVerifiedAsset(assetName, checksumsName, destDir, opts = {}) {
+  const env = opts.env || process.env;
+  const client = opts.client || null;
+  const timeoutMs = opts.timeoutMs || 20000;
   const contract = readContract();
-  const state = readState();
+  const state = readState(env);
   const asset = state && Array.isArray(state.assets)
     ? state.assets.find((item) => item.name === assetName)
     : null;
@@ -270,8 +276,8 @@ async function downloadVerifiedAsset(assetName, checksumsName, destDir) {
 
   const assetPath = path.join(destDir, assetName);
   const checksumPath = path.join(destDir, checksumsName);
-  await downloadFile(checksums.url, checksumPath);
-  await downloadFile(asset.url, assetPath);
+  await downloadFile(checksums.url, checksumPath, timeoutMs, 0, client);
+  await downloadFile(asset.url, assetPath, timeoutMs, 0, client);
 
   const expected = parseChecksumFile(fs.readFileSync(checksumPath, 'utf8'), assetName);
   if (!expected) throw new Error(`No se encontró el checksum de ${assetName}`);
@@ -390,6 +396,8 @@ module.exports = {
   compareSemver,
   parseChecksumFile,
   sha256File,
+  downloadFile,
+  downloadVerifiedAsset,
   readState,
   getStatePath,
   updateState,
