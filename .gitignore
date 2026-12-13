@@ -18,3 +18,8 @@ node_modules/
 # Sistema / editor
 Thumbs.db
 .DS_Store
+
+# Contexto local para agentes de IA
+AGENTS.md
+CLAUDE.md
+.ai/
